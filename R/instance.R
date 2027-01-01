@@ -29,7 +29,7 @@ instance <- function(path_to_file) {
   # construct the igraph object
   tri$dist <- sqrt((tri$x1 - tri$x2)^2 + (tri$y1 - tri$y2)^2) # We assume euclidean distance
 
-  g <- igraph::graph.data.frame(
+  g <- igraph::graph_from_data_frame(
     tri |> dplyr::select(ind1, ind2, weight = dist),
     directed = FALSE,
     vertices = points |> dplyr::select(id, score)

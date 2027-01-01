@@ -20,8 +20,8 @@ initial_route2 <- function(p_inst, L, info, top_percentile = .5) {
   unexpected <- p_inst$points$unexpected
 
   # reuse igraph created during clustering
-  g <- inst$g
-  dst <- inst$dst
+  g <- p_inst$g
+  dst <- p_inst$dst
 
   # Dist function that returns only the points in the path
   sp <- function(id1, id2, graph = g){
@@ -80,7 +80,7 @@ initial_route2 <- function(p_inst, L, info, top_percentile = .5) {
     candidates <- r[(r > 0) & names(r) != "1"]
     candidates <- sort(candidates, decreasing = T)
     rslt <- candidates[1:ceiling(length(candidates)*top_percentile)]
-    if (is.na(rslt)) return(integer()) else return(rslt)
+    if (is.na(rslt[1])) return(integer()) else return(rslt)
   }
 
   # iterate this part
@@ -140,7 +140,7 @@ initial_route2 <- function(p_inst, L, info, top_percentile = .5) {
 #' Plot the initial route on the instance
 #'
 #' @param init_route A list returned by the `initial_route` function
-#' @param inst
+#' @param p_inst A list returned from the `prepare_instance` function
 #'
 #' @return
 #' @export
@@ -154,9 +154,9 @@ plot.initial_route2 <- function(init_route, p_inst) {
     dplyr::mutate(id_start = dplyr::lag(route), id_end = route) |>
     dplyr::filter(!is.na(id_start)) |>
     dplyr::select(-route) |>
-    dplyr::inner_join(inst$points |> dplyr::select(id, x, y),
+    dplyr::inner_join(p_inst$points |> dplyr::select(id, x, y),
                       by = c("id_start" = "id")) |>
-    dplyr::inner_join(inst$points |> dplyr::select(id, x, y),
+    dplyr::inner_join(p_inst$points |> dplyr::select(id, x, y),
                       by = c("id_end" = "id"), suffix = c("","end")) |>
     dplyr::group_by(x,y,xend,yend)
 

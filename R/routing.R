@@ -64,7 +64,7 @@ routing <- function(clust, obj = "SDR", L = 300, variances) {
       dplyr::inner_join(lookup, by = c("ind2" = "id")) |>
       dplyr::select(-ind2, ind2 = local_id)
 
-    g <- igraph::graph.data.frame(
+    g <- igraph::graph_from_data_frame(
       delsgs |> dplyr::select(ind1, ind2, weight = dist),
       directed = FALSE,
       vertices = map |> dplyr::select(local_id, score)

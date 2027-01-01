@@ -1,116 +1,126 @@
 ---
 output: github_document
-editor_options: 
-  chunk_output_type: console
 ---
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  fig.path = "man/figures/README-",
-  out.width = "100%",
-  dpi = 300
+  collapse = TRUE, comment = "#>", message = FALSE, warning = FALSE,
+  fig.path = "man/figures/README-", fig.width = 6, fig.height = 5, out.width = "70%", dpi = 150
 )
+pbapply::pboptions(type = "none")
 ```
 
 # Dynamic Zoning
 
-<!-- badges: start -->
-`r badger::badge_repostatus("Active")`
-<!-- badges: end -->
+A team of drones has to visit the most valuable points in an area before their batteries run out, and the value of a point can change while they are in the air.
+This R package splits the area into one zone per drone, plans a route in each zone, and updates the routes as the drones learn more.
+It was made as a final-semester project in Mathematics-Economics at Aalborg University in 2022.
 
-The goal of dz is to showcase algorithms developed to handle dynamic zoning applications for the team-orienteering problem.
+Operations researchers know the problem as the *team orienteering problem*, here with uncertain profits.
 
 ## Installation
 
-You can install the development version of dz from [GitHub](https://github.com/) with:
-
 ``` r
-# install.packages("devtools")
-devtools::install_github("Rosenkrands/dz")
+# install.packages("remotes")
+remotes::install_github("Rosenkrands/dz")
 ```
 
-We can then load the library with the following command:
+The repository also holds the results of the experiment, so the download is large.
 
-```{r load_library}
+## How it works
+
+The package includes seven test instances from the literature. This one has `r dz::test_instances$p7_chao$n` points, and every drone starts and ends at the red triangle. Larger points are worth more.
+
+```{r instance}
 library(dz)
-```
+set.seed(1)
 
-
-## Test instances
-
-There are 7 seven test instances included in the package.
-They can be accessed with `dz::test_instances`.
-```{r number_of_test_instances}
-length(test_instances)
-```
-
-```{r plot_test_instance}
-set.seed(123)
 inst <- test_instances$p7_chao
-
-plot(inst, delaunay = T)
-```
-
-## Clustering
-
-With the `clustering` function we are able to decompose an instance into a number of disjoint sets (disregarding the source node).
-
-As of now there are two methods to perform the clustering; the greedy approach and a local search approach.
-Below we can see the resulting clusters from the greedy approach.
-
-```{r perform_clustering_gr, cache = T, echo = F, results = F}
-variances <- generate_variances(inst, bounds = c("min" = 10, "max" = 100))
 info <- generate_information(inst, r = 20)
+p_inst <- prepare_instance(inst, generate_variances(inst), info)
+plot(inst)
+```
 
-clust_gr <- clustering(
-  inst = inst,
-  k = 4,
-  L = 80,
-  eps = 0,
-  variances = variances,
-  info = info,
-  cluster_method = "greedy"
+**1. Find the zones.** The package builds many good routes for a single drone, groups the routes that resemble each other, and turns each group into a zone.
+
+```{r zones}
+L <- 100 # the range of each drone
+k <- 4   # the number of drones
+
+clust <- rb_clustering(
+  p_inst, L = 125, k = k, num_routes = 100, info = info,
+  top_percentile = .5, weigthed = FALSE
 )
-
-plot(clust_gr)
 ```
 
+The routes are random, and some draws don't give usable zones. `rb_clustering()` then stops with an error, and you can try again. The experiment made up to three attempts.
 
-The local search approach tries to improve on the greedy approach using an insertion operator.
-Resulting clusters from the local search approach are shown below.
+**2. Plan a route in each zone.**
 
-```{r perform_clustering_ls, echo=F, message=FALSE, cache=TRUE}
-set.seed(33)
-suppressMessages(
-  clust_ls <- clustering(
-    inst = inst,
-    k = 4,
-    L = 80,
-    eps = 0,
-    variances = variances,
-    info = info,
-    cluster_method = "local_search",
-    alpha = 1
-  )
-)
-
-# saveRDS(clust_ls, file = "clust_ls.rds")
-
-plot(clust_ls)
+```{r starting_routes, results = "hide"}
+routes <- starting_routes(inst, clust$zones, L)
+plot(routes, inst)
 ```
 
-In the below animation we can see how the initial clustering in iteratively improved using the local search approach.
+**3. Update the routes in flight.** A surprise at one point changes what the points nearby are expected to be worth, so each drone plans the rest of its route again.
 
-![](local_search_animation.gif)
-
-The animation is created using `animate_local_search(clust_ls)`.
-
-## Routing based clustering
-
-```{r}
-# TODO...
+```{r updated_routes, results = "hide"}
+updated <- update_routes2(p_inst, clust$zones, L, k, routes, info)
+plot(updated, inst)
 ```
+
+There are also two heuristics that make zones without building routes first, in `clustering()`. Here one of them improves its zones step by step:
+
+![Zones changing as the local search improves them](analysis/local_search_animation.gif)
+
+## Results
+
+```{r results, include = FALSE}
+library(dplyr)
+results <- bind_rows(
+  readRDS("analysis/combined_results.rds") |> ungroup(),
+  readRDS("analysis/combined_results_relevancy.rds") |> ungroup() |>
+    filter(clustering_method == "heuristic relevancy")
+) |>
+  mutate(updated = sapply(ur_score, mean))
+by_method <- results |>
+  group_by(clustering_method) |>
+  summarise(starting = mean(sr_score), updated = mean(updated))
+score <- setNames(by_method$updated, by_method$clustering_method)
+wide <- results |>
+  select(k, L, clustering_method, updated) |>
+  tidyr::pivot_wider(names_from = clustering_method, values_from = updated)
+wins <- sum(wide$`routing-based` > pmax(wide$heuristic, wide$`heuristic relevancy`))
+```
+
+The three ways of making zones were compared on the instance above, with 2 to 4 drones and 11 different total ranges. Each of these `r nrow(wide)` cases was simulated 50 times.
+**Zones built from routes collected `r round(100 * (score["routing-based"] / score["heuristic"] - 1))`% and `r round(100 * (score["routing-based"] / score["heuristic relevancy"] - 1))`% more than the two heuristics**, and did best in `r wins` of the `r nrow(wide)` cases.
+
+```{r results_table, echo = FALSE}
+by_method |>
+  arrange(desc(updated)) |>
+  transmute(
+    `Zones made from` = recode(clustering_method,
+      `routing-based` = "Routes (`rb_clustering`)",
+      heuristic = "Distance and profit (`clustering`)",
+      `heuristic relevancy` = "How much points tell about each other (`clustering`)"),
+    `Planned score` = round(starting), `Score after updates` = round(updated)
+  ) |>
+  knitr::kable()
+```
+
+Two things to keep in mind: this is a single instance, and the route-based zones are the best of several runs per case, while the heuristics ran once.
+
+## Repository
+
+- `R/`, `src/`: the package
+- `inst/shiny-examples/`: small apps for exploring the algorithms
+- `analysis/`: scripts, results and figures from the project. The scripts show how the experiment was done. Run them from that folder; some have paths from my own computer.
+
+Related projects: [sar-path-planning](https://github.com/Rosenkrands/sar-path-planning) plans search and rescue routes, and [zav](https://github.com/Rosenkrands/zav) uses zones to keep drones apart.
+
+## License
+
+[MIT](LICENSE.md)
