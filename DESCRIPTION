@@ -5,35 +5,33 @@ Version: 0.1.0
 Authors@R: 
     person("Kasper", "Rosenkrands", , "krosen17@student.aau.dk", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0003-2196-4661"))
-Description: Impelementation of algorithms for project regarding dynamic zoning strategies.
+Description: Splits a search area into zones for a team of drones and plans a route in each zone, for the team orienteering problem with profits that change during the mission.
 License: MIT + file LICENSE
 Encoding: UTF-8
 URL: https://github.com/Rosenkrands/dz
 BugReports: https://github.com/Rosenkrands/dz/issues
 Suggests: 
+    animation,
+    knitr,
+    rmarkdown,
+    shiny,
+    shinyjs,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
 RoxygenNote: 7.2.0
 Imports: 
-    stringr,
-    dplyr,
-    tibble,
-    ggplot2,
-    Rcpp,
-    BH,
-    deldir,
-    ggvoronoi,
-    igraph,
-    ggalt,
-    cluster,
-    tidyr,
-    Rfast,
-    animation,
     cowplot,
-    shinyjs,
-    parallel
+    deldir,
+    dplyr,
+    ggplot2,
+    igraph,
+    pbapply,
+    Rcpp,
+    stringr,
+    tibble,
+    tidyr
 Depends: 
-    R (>= 2.10)
+    R (>= 4.1)
 LazyData: true
 LinkingTo: 
     Rcpp

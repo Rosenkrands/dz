@@ -135,7 +135,7 @@ clustering <- function(inst, k, L, eps = 0, variances, info, cluster_method = c(
         nghbr <- do.call(
           c,
           lapply(
-            igraph::neighborhood(g, order = 1, nodes = points_in_zone),
+            igraph::ego(g, order = 1, nodes = points_in_zone),
             as.vector
           )
         ) |> unique() # gather the neighborhood for each point in the zone, concatenate and find the distinct nodes
@@ -515,7 +515,7 @@ animate_local_search <- function(clust, filename = "animation.gif") {
 
     # If either delaunay or voronoi is true we compute the triangulation
     if (delaunay) {
-      delsgs_same_zone <- inst$edges |>
+      delsgs_same_zone <- clust$instance$edges |>
         dplyr::left_join(
           plot_points |> dplyr::select(id, zone),
           by = c("ind1" = "id")

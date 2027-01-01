@@ -152,7 +152,7 @@ update_routes2 <- function(p_inst, zones, L, k, sr, info) {
 
       find_best_candidate <- function(sub_g, sub_dst) {
         # calculate SDR for neighbors
-        all_nghbrs <- igraph::neighborhood(sub_g, order = 1, nodes = as.character(id_now))[[1]] |>
+        all_nghbrs <- igraph::ego(sub_g, order = 1, nodes = as.character(id_now))[[1]] |>
           names() |> as.integer()
         # nghbrs <- all_nghbrs[(all_nghbrs != id_now) & (!all_nghbrs %in% route)] # remove id_now and nodes already visited
         nghbrs <- all_nghbrs[(all_nghbrs != id_now) & ((!all_nghbrs %in% route) | (all_nghbrs %in% remaining_route))] # remove id_now and nodes already visited

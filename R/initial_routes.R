@@ -149,10 +149,13 @@ resolve_disputes <- function(init_routes, cluster, obj = "most_frequent") {
 
   for (i in 1:k) {
     # add the most frequent undisputed points to each zone
-    filtered_nodes <- node_usage |>
-      purrr::when(obj == "most_frequent" ~ dplyr::filter(., most_frequent == i),
-                  obj == "highest_score" ~ dplyr::filter(., highest_mean_realized_score == i),
-                  ~ stop(paste0("obj: ", obj, " not recognized in resolve_disputes()")))
+    zone_column <- switch(
+      obj,
+      most_frequent = "most_frequent",
+      highest_score = "highest_mean_realized_score",
+      stop(paste0("obj: ", obj, " not recognized in resolve_disputes()"))
+    )
+    filtered_nodes <- node_usage[node_usage[[zone_column]] == i, ]
 
     ids_undisputed <- filtered_nodes |>
       dplyr::filter(disputed == 0) |>
@@ -316,12 +319,12 @@ rb_clustering <- function(p_inst, L, k, num_routes, info, top_percentile = .15, 
 
   # Lastly we fix any issues with connectivity
   message("Fixing any connectivity issues")
-  fc <- fix_connectivity(inst, zones); zones <- fc$zones; num_issues <- fc$num_issues
+  fc <- fix_connectivity(p_inst, zones); zones <- fc$zones; num_issues <- fc$num_issues
   message(paste0("number of issues fixed: ", num_issues))
 
   # Check if zones are connected through the source
   spans_source <- function(zone) {
-    sub_g <- igraph::induced_subgraph(inst$g, vids = zone[zone != 1])
+    sub_g <- igraph::induced_subgraph(p_inst$g, vids = zone[zone != 1])
     igraph::is_connected(sub_g, mode = "weak")
   }
   pass <- do.call(c, lapply(zones, spans_source))
@@ -335,8 +338,8 @@ rb_clustering <- function(p_inst, L, k, num_routes, info, top_percentile = .15, 
     zone <- zones[[problems[1]]]
 
     # Find out how many subclusters there are
-    sub_g <- igraph::induced_subgraph(inst$g, vids = zone[zone != 1])
-    decomp <- igraph::clusters(sub_g)
+    sub_g <- igraph::induced_subgraph(p_inst$g, vids = zone[zone != 1])
+    decomp <- igraph::components(sub_g)
 
     if (decomp$no != 2) stop("There are not two sub clusters in the zone that spans the source")
 
@@ -348,7 +351,7 @@ rb_clustering <- function(p_inst, L, k, num_routes, info, top_percentile = .15, 
 
     message(paste0("number of nodes rezoned: ", min(decomp$csize)))
 
-    fc <- fix_connectivity(inst, zones, available_nodes); zones <- fc$zones
+    fc <- fix_connectivity(p_inst, zones, available_nodes); zones <- fc$zones
   }
 
   if (any(sapply(zones, function(x) length(x) < 5))) stop("Insufficient number of zones generated or a zone have insufficient number of nodes")

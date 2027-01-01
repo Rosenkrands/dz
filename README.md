@@ -3,190 +3,124 @@
 
 # Dynamic Zoning
 
-<!-- badges: start -->
+A team of drones has to visit the most valuable points in an area before
+their batteries run out, and the value of a point can change while they
+are in the air. This R package splits the area into one zone per drone,
+plans a route in each zone, and updates the routes as the drones learn
+more. It was made as a final-semester project in Mathematics-Economics
+at Aalborg University in 2022.
 
-[![Project Status: Active - The project has reached a stable, usable
-state and is being actively
-developed.](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
-<!-- badges: end -->
-
-The goal of dz is to showcase algorithms developed to handle dynamic
-zoning applications for the team-orienteering problem.
+Operations researchers know the problem as the *team orienteering
+problem*, here with uncertain profits.
 
 ## Installation
 
-You can install the development version of dz from
-[GitHub](https://github.com/) with:
-
 ``` r
-# install.packages("devtools")
-devtools::install_github("Rosenkrands/dz")
+# install.packages("remotes")
+remotes::install_github("Rosenkrands/dz")
 ```
 
-We can then load the library with the following command:
+The repository also holds the results of the experiment, so the download
+is large.
+
+## How it works
+
+The package includes seven test instances from the literature. This one
+has 101 points, and every drone starts and ends at the red triangle.
+Larger points are worth more.
 
 ``` r
 library(dz)
-```
+set.seed(1)
 
-## Test instances
-
-There are 7 seven test instances included in the package. They can be
-accessed with `dz::test_instances`.
-
-``` r
-length(test_instances)
-#> [1] 7
-```
-
-``` r
-set.seed(123)
 inst <- test_instances$p7_chao
-
-plot(inst, delaunay = T)
+info <- generate_information(inst, r = 20)
+p_inst <- prepare_instance(inst, generate_variances(inst), info)
+plot(inst)
 ```
 
-<img src="man/figures/README-plot_test_instance-1.png" width="100%" />
+<img src="man/figures/README-instance-1.png" width="70%" />
 
-## Clustering
-
-With the `clustering` function we are able to decompose an instance into
-a number of disjoint sets (disregarding the source node).
-
-As of now there are two methods to perform the clustering; the greedy
-approach and a local search approach. Below we can see the resulting
-clusters from the greedy approach.
-
-    #> unassigned points: 91
-    #> unassigned points: 90
-    #> unassigned points: 89
-    #> unassigned points: 88
-    #> unassigned points: 87
-    #> unassigned points: 86
-    #> unassigned points: 85
-    #> unassigned points: 84
-    #> unassigned points: 83
-    #> unassigned points: 82
-    #> unassigned points: 81
-    #> unassigned points: 80
-    #> unassigned points: 79
-    #> unassigned points: 78
-    #> unassigned points: 77
-    #> unassigned points: 76
-    #> unassigned points: 75
-    #> unassigned points: 74
-    #> unassigned points: 73
-    #> unassigned points: 72
-    #> unassigned points: 71
-    #> unassigned points: 70
-    #> unassigned points: 69
-    #> unassigned points: 68
-    #> unassigned points: 67
-    #> unassigned points: 66
-    #> unassigned points: 65
-    #> unassigned points: 64
-    #> unassigned points: 63
-    #> unassigned points: 62
-    #> unassigned points: 61
-    #> unassigned points: 60
-    #> unassigned points: 59
-    #> unassigned points: 58
-    #> unassigned points: 57
-    #> unassigned points: 56
-    #> unassigned points: 55
-    #> unassigned points: 54
-    #> unassigned points: 53
-    #> unassigned points: 52
-    #> unassigned points: 51
-    #> unassigned points: 50
-    #> unassigned points: 49
-    #> unassigned points: 48
-    #> unassigned points: 47
-    #> unassigned points: 46
-    #> unassigned points: 45
-    #> unassigned points: 44
-    #> unassigned points: 43
-    #> unassigned points: 42
-    #> unassigned points: 41
-    #> unassigned points: 40
-    #> unassigned points: 39
-    #> unassigned points: 38
-    #> unassigned points: 37
-    #> unassigned points: 36
-    #> unassigned points: 35
-    #> unassigned points: 34
-    #> unassigned points: 33
-    #> unassigned points: 32
-    #> unassigned points: 31
-    #> unassigned points: 30
-    #> unassigned points: 29
-    #> unassigned points: 28
-    #> unassigned points: 27
-    #> unassigned points: 26
-    #> unassigned points: 25
-    #> unassigned points: 24
-    #> unassigned points: 23
-    #> unassigned points: 22
-    #> unassigned points: 21
-    #> unassigned points: 20
-    #> unassigned points: 19
-    #> unassigned points: 18
-    #> unassigned points: 17
-    #> unassigned points: 16
-    #> unassigned points: 15
-    #> unassigned points: 14
-    #> unassigned points: 13
-    #> unassigned points: 12
-    #> unassigned points: 11
-    #> unassigned points: 10
-    #> unassigned points: 9
-    #> unassigned points: 8
-    #> unassigned points: 8
-    #> unassigned points: 7
-    #> unassigned points: 7
-    #> unassigned points: 6
-    #> unassigned points: 6
-    #> unassigned points: 5
-    #> unassigned points: 5
-    #> unassigned points: 5
-    #> unassigned points: 5
-    #> unassigned points: 4
-    #> unassigned points: 4
-    #> unassigned points: 4
-    #> unassigned points: 4
-    #> unassigned points: 3
-    #> unassigned points: 3
-    #> unassigned points: 3
-    #> unassigned points: 3
-    #> unassigned points: 2
-    #> unassigned points: 2
-    #> unassigned points: 2
-    #> unassigned points: 2
-    #> unassigned points: 1
-    #> unassigned points: 1
-    #> unassigned points: 1
-    #> unassigned points: 1
-    #> unassigned points: 0
-    #> unassigned points: 0
-    #> unassigned points: 0
-
-<img src="man/figures/README-perform_clustering_gr-1.png" width="100%" />
-
-The local search approach tries to improve on the greedy approach using
-an insertion operator. Resulting clusters from the local search approach
-are shown below.
-
-<img src="man/figures/README-perform_clustering_ls-1.png" width="100%" />
-
-In the below animation we can see how the initial clustering in
-iteratively improved using the local search approach.
-
-![](local_search_animation.gif)
-
-The animation is created using `animate_local_search(clust_ls)`.
-
-## Routing based clustering
+**1. Find the zones.** The package builds many good routes for a single
+drone, groups the routes that resemble each other, and turns each group
+into a zone.
 
 ``` r
-# TODO...
+L <- 100 # the range of each drone
+k <- 4   # the number of drones
+
+clust <- rb_clustering(
+  p_inst, L = 125, k = k, num_routes = 100, info = info,
+  top_percentile = .5, weigthed = FALSE
+)
 ```
+
+The routes are random, and some draws don’t give usable zones.
+`rb_clustering()` then stops with an error, and you can try again. The
+experiment made up to three attempts.
+
+**2. Plan a route in each zone.**
+
+``` r
+routes <- starting_routes(inst, clust$zones, L)
+plot(routes, inst)
+```
+
+<img src="man/figures/README-starting_routes-1.png" width="70%" />
+
+**3. Update the routes in flight.** A surprise at one point changes what
+the points nearby are expected to be worth, so each drone plans the rest
+of its route again.
+
+``` r
+updated <- update_routes2(p_inst, clust$zones, L, k, routes, info)
+plot(updated, inst)
+```
+
+<img src="man/figures/README-updated_routes-1.png" width="70%" />
+
+There are also two heuristics that make zones without building routes
+first, in `clustering()`. Here one of them improves its zones step by
+step:
+
+<figure>
+<img src="analysis/local_search_animation.gif"
+alt="Zones changing as the local search improves them" />
+<figcaption aria-hidden="true">Zones changing as the local search
+improves them</figcaption>
+</figure>
+
+## Results
+
+The three ways of making zones were compared on the instance above, with
+2 to 4 drones and 11 different total ranges. Each of these 33 cases was
+simulated 50 times. **Zones built from routes collected 7% and 5% more
+than the two heuristics**, and did best in 27 of the 33 cases.
+
+| Zones made from                                      | Planned score | Score after updates |
+|:-----------------------------------------------------|--------------:|--------------------:|
+| Routes (`rb_clustering`)                             |           638 |                 663 |
+| How much points tell about each other (`clustering`) |           602 |                 632 |
+| Distance and profit (`clustering`)                   |           591 |                 619 |
+
+Two things to keep in mind: this is a single instance, and the
+route-based zones are the best of several runs per case, while the
+heuristics ran once.
+
+## Repository
+
+- `R/`, `src/`: the package
+- `inst/shiny-examples/`: small apps for exploring the algorithms
+- `analysis/`: scripts, results and figures from the project. The
+  scripts show how the experiment was done. Run them from that folder;
+  some have paths from my own computer.
+
+Related projects:
+[sar-path-planning](https://github.com/Rosenkrands/sar-path-planning)
+plans search and rescue routes, and
+[zav](https://github.com/Rosenkrands/zav) uses zones to keep drones
+apart.
+
+## License
+
+[MIT](LICENSE.md)

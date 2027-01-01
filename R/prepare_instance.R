@@ -18,7 +18,7 @@ prepare_instance <- function(inst, variances, info) {
     dplyr::mutate(dplyr::across(.cols = c(score_variance, p_unexpected), ~ tidyr::replace_na(.x, 0))) |>
     dplyr::rowwise() |>
     dplyr::mutate(
-      unexpected = purrr::rbernoulli(1, p = p_unexpected),
+      unexpected = stats::runif(1) > (1 - p_unexpected),
       realized_score = score,
       expected_score = score
     )|>

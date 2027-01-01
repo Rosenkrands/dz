@@ -9,7 +9,7 @@
 \arguments{
 \item{init_route}{A list returned by the `initial_route` function}
 
-\item{inst}{}
+\item{p_inst}{A list returned from the `prepare_instance` function}
 }
 \description{
 Plot the initial route on the instance

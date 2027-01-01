@@ -108,7 +108,7 @@ starting_routes <- function(inst, zones, L, L_budget = c("initial" = .6, "improv
       dplyr::select(-ind2, ind2 = local_id)
 
     # create igraph object with local ids
-    g <- igraph::graph.data.frame(delsgs |>  dplyr::select(ind1, ind2, weight = dist), directed = FALSE, vertices = map |> dplyr::select(local_id, score))
+    g <- igraph::graph_from_data_frame(delsgs |>  dplyr::select(ind1, ind2, weight = dist), directed = FALSE, vertices = map |> dplyr::select(local_id, score))
 
     candidates <- map$local_id
     route = integer()
@@ -355,7 +355,7 @@ starting_routes <- function(inst, zones, L, L_budget = c("initial" = .6, "improv
       dplyr::select(-ind2, ind2 = local_id)
 
     # create igraph object with local ids
-    g <- igraph::graph.data.frame(delsgs |>  dplyr::select(ind1, ind2, weight = dist), directed = FALSE, vertices = map |> dplyr::select(local_id, score))
+    g <- igraph::graph_from_data_frame(delsgs |>  dplyr::select(ind1, ind2, weight = dist), directed = FALSE, vertices = map |> dplyr::select(local_id, score))
 
     route <- sapply(route, function(x) lookup$local_id[lookup$id == x])
 
@@ -623,7 +623,7 @@ update_routes <- function(sr, L, variances, info) {
     dplyr::left_join(variances, by = c("id")) |>
     dplyr::rowwise() |>
     dplyr::mutate(realized_score = ifelse(is.na(score_variance), NA, rnorm(1, mean = score, sd = sqrt(score_variance)))) |>
-    dplyr::mutate(unexpected = purrr::rbernoulli(1, p = p_unexpected)) |>
+    dplyr::mutate(unexpected = stats::runif(1) > (1 - p_unexpected)) |>
     dplyr::ungroup()
 
   map$zone[1] <- 0
@@ -678,7 +678,7 @@ update_routes <- function(sr, L, variances, info) {
     # Get vector of node ids in zone
     zone <- c(1,map |> dplyr::filter(zone == zone_id) |> dplyr::pull(id))
     # g <- igraph::induced_subgraph(test_instances$p7_chao$g, vids = zone)
-    g <- igraph::graph.data.frame(delsgs |> dplyr::select(ind1, ind2, weight = dist), directed = FALSE, vertices = map  |>  dplyr::select(id, score))
+    g <- igraph::graph_from_data_frame(delsgs |> dplyr::select(ind1, ind2, weight = dist), directed = FALSE, vertices = map  |>  dplyr::select(id, score))
     dst <- igraph::distances(g)
     # L <- 150
     # initial_route <- solve_routing(L = L)
